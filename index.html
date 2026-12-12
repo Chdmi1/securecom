@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SecureCord</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="app">
+    <nav class="server-rail" aria-label="Servers">
+      <button class="server-button dm active" aria-label="Direct messages" title="Direct Messages">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.54 5.13A16 16 0 0 0 15.5 3.8l-.8 1.64a14.5 14.5 0 0 0-5.4 0L8.5 3.8a16 16 0 0 0-4.04 1.33C1.86 8.85.96 12.27 1.38 15.63A15.9 15.9 0 0 0 6.2 18.1l1.1-1.8a10.2 10.2 0 0 1-1.7-.82l.42-.33a11.2 11.2 0 0 0 12 0l.42.33c-.55.31-1.12.59-1.71.82l1.1 1.8a15.9 15.9 0 0 0 4.82-2.47c.5-3.89-.85-7.28-3.13-10.5ZM8.85 13.79c-1.03 0-1.87-.95-1.87-2.12s.82-2.12 1.87-2.12c1.04 0 1.88.95 1.88 2.12s-.84 2.12-1.88 2.12Zm6.3 0c-1.03 0-1.87-.95-1.87-2.12s.82-2.12 1.87-2.12c1.04 0 1.88.95 1.88 2.12s-.84 2.12-1.88 2.12Z"/></svg>
+      </button>
+      <div class="rail-divider"></div>
+      <button class="server-button community" aria-label="Community server" title="Community">
+        <span>C</span>
+      </button>
+      <button class="server-button photo" aria-label="Photo server" title="Photo Club">
+        <span class="mountain">▲</span>
+      </button>
+      <button class="server-button add" aria-label="Add a server" title="Add a Server">+</button>
+      <button class="server-button explore" aria-label="Explore servers" title="Explore Discoverable Servers">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm4.3 6.2-1.9 5.4-5.7 2 1.9-5.4 5.7-2Zm-4.1 5.5a1.6 1.6 0 1 1 0-3.2 1.6 1.6 0 0 1 0 3.2Z"/></svg>
+      </button>
+      <div class="rail-spacer"></div>
+      <button class="server-button add" aria-label="Download apps" title="Download Apps">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3h2v10l3.5-3.5 1.4 1.4-5.9 5.9-5.9-5.9 1.4-1.4L11 13V3Zm-6 16h14v2H5v-2Z"/></svg>
+      </button>
+    </nav>
+
+    <aside class="sidebar">
+      <button class="server-name" id="serverName">
+        <span>SecureCord</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5H7Z"/></svg>
+      </button>
+      <div class="sidebar-scroll">
+        <button class="sidebar-link"><svg viewBox="0 0 24 24"><path d="M12 3 2 8v2h2v7H2v2h20v-2h-2v-7h2V8l-10-5Zm-3 14v-5h6v5H9Zm7-7H8V8h8v2Z"/></svg> Browse Channels</button>
+        <button class="sidebar-link"><svg viewBox="0 0 24 24"><path d="M20 5H4v14h16V5Zm-2 2v10H6V7h12ZM8 9h8v2H8V9Zm0 3h8v2H8v-2Z"/></svg> Customize</button>
+        <div class="category" data-category="COMMUNITY">
+          <svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5H7Z"/></svg>
+          <span>COMMUNITY</span>
+          <button aria-label="Create Channel">+</button>
+        </div>
+        <button class="channel active" data-channel="general"><span class="hash">#</span><span>general</span></button>
+        <button class="channel" data-channel="announcements"><span class="hash">#</span><span>announcements</span><span class="pin">◷</span></button>
+        <div class="category" data-category="CHAT">
+          <svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5H7Z"/></svg>
+          <span>CHAT</span>
+          <button aria-label="Create Channel">+</button>
+        </div>
+        <button class="channel" data-channel="random"><span class="hash">#</span><span>random</span></button>
+        <button class="channel" data-channel="memes"><span class="hash">#</span><span>memes</span></button>
+        <div class="category" data-category="VOICE CHANNELS">
+          <svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5H7Z"/></svg>
+          <span>VOICE CHANNELS</span>
+          <button aria-label="Create Channel">+</button>
+        </div>
+        <button class="channel" data-channel="Lobby"><svg class="voice" viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V20H8v2h8v-2h-3v-2.08A7 7 0 0 0 19 11h-2Z"/></svg><span>Lobby</span></button>
+      </div>
+      <div class="user-panel">
+        <div class="avatar self">SC<span class="status-dot"></span></div>
+        <div class="user-meta"><strong>secureuser</strong><span>Online</span></div>
+        <button aria-label="Mute">●</button>
+        <button aria-label="Deafen">◖</button>
+        <button aria-label="User settings">⚙</button>
+      </div>
+    </aside>
+
+    <section class="chat">
+      <header class="chat-header">
+        <button class="header-channel"><span class="hash">#</span><strong id="channelTitle">general</strong></button>
+        <span class="header-divider"></span>
+        <span class="header-topic">Community chat and announcements</span>
+        <div class="header-actions">
+          <button title="Notification Settings">♢</button>
+          <button title="Pinned Messages">⌾</button>
+          <button title="Threads">≋</button>
+          <label class="search"><input placeholder="Search" /><span>⌕</span></label>
+          <button title="Inbox">▣</button>
+          <button title="Help">?</button>
+        </div>
+      </header>
+      <div class="chat-content">
+        <div class="message-list" id="messageList">
+          <div class="channel-intro">
+            <div class="intro-icon">#</div>
+            <h1>Welcome to #general!</h1>
+            <p>This is the start of the #general channel.</p>
+          </div>
+          <div class="message">
+            <div class="avatar blue">A<span class="status-dot"></span></div>
+            <div class="message-body">
+              <div class="message-head"><strong>Alex Morgan</strong><time>Today at 10:24 AM</time></div>
+              <p>Hey everyone! Welcome to SecureCord. 👋</p>
+            </div>
+          </div>
+          <div class="message">
+            <div class="avatar purple">J</div>
+            <div class="message-body">
+              <div class="message-head"><strong>Jordan Lee</strong><time>Today at 10:27 AM</time></div>
+              <p>Glad to be here. This community is looking great.</p>
+            </div>
+          </div>
+        </div>
+        <div class="composer-wrap">
+          <form class="composer" id="composer">
+            <button type="button" aria-label="Add attachment">+</button>
+            <input id="messageInput" autocomplete="off" placeholder="Message #general" />
+            <div class="composer-actions">
+              <button type="button" aria-label="Gift">♧</button>
+              <button type="button" aria-label="GIF">GIF</button>
+              <button type="button" aria-label="Sticker">☺</button>
+              <button type="button" aria-label="Emoji">◕</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <aside class="members">
+      <div class="members-title">ONLINE — 3</div>
+      <button class="member">
+        <div class="avatar blue">A<span class="status-dot"></span></div>
+        <span><strong>Alex Morgan</strong><small>Building SecureCord</small></span>
+      </button>
+      <button class="member">
+        <div class="avatar purple">J<span class="status-dot"></span></div>
+        <span><strong>Jordan Lee</strong><small>Online</small></span>
+      </button>
+      <button class="member">
+        <div class="avatar self">SC<span class="status-dot"></span></div>
+        <span><strong>secureuser</strong><small>Online</small></span>
+      </button>
+    </aside>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
