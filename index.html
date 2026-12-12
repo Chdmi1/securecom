@@ -8,6 +8,27 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+  <section class="auth-screen" id="authScreen">
+    <form class="auth-card" id="authForm">
+      <div class="auth-brand">S</div>
+      <h1 id="authTitle">Welcome back!</h1>
+      <p id="authDescription">We're so excited to see you again!</p>
+      <label>Username<input id="authUsername" name="username" minlength="3" maxlength="24" autocomplete="username" required /></label>
+      <label>Password<input id="authPassword" name="password" type="password" minlength="12" maxlength="256" autocomplete="current-password" required /></label>
+      <button class="auth-submit" id="authSubmit" type="submit">Log In</button>
+      <p class="auth-error" id="authError" role="alert"></p>
+      <button class="auth-toggle" id="authToggle" type="button">Need an account? Register</button>
+    </form>
+  </section>
+  <dialog class="key-dialog" id="keyDialog">
+    <form id="keyForm">
+      <h2>Unlock encrypted chat</h2>
+      <p>Enter the shared server passphrase. Everyone in this server needs the same passphrase. Share it privately, not in chat.</p>
+      <label>Server passphrase<input id="serverPassphrase" type="password" minlength="8" autocomplete="off" required /></label>
+      <p class="auth-error" id="keyError" role="alert"></p>
+      <button class="auth-submit" type="submit">Unlock</button>
+    </form>
+  </dialog>
   <main class="app">
     <nav class="server-rail" aria-label="Servers">
       <button class="server-button dm active" aria-label="Direct messages" title="Direct Messages">
@@ -64,7 +85,7 @@
         <div class="user-meta"><strong>secureuser</strong><span>Online</span></div>
         <button aria-label="Mute">●</button>
         <button aria-label="Deafen">◖</button>
-        <button aria-label="User settings">⚙</button>
+        <button id="logoutButton" aria-label="Log out" title="Log out">↪</button>
       </div>
     </aside>
 
@@ -74,6 +95,8 @@
         <span class="header-divider"></span>
         <span class="header-topic">Community chat and announcements</span>
         <div class="header-actions">
+          <button id="keyButton" title="Change encryption key">🔒</button>
+          <button id="callButton" title="Join voice call">☎</button>
           <button title="Notification Settings">♢</button>
           <button title="Pinned Messages">⌾</button>
           <button title="Threads">≋</button>
@@ -89,21 +112,8 @@
             <h1>Welcome to #general!</h1>
             <p>This is the start of the #general channel.</p>
           </div>
-          <div class="message">
-            <div class="avatar blue">A<span class="status-dot"></span></div>
-            <div class="message-body">
-              <div class="message-head"><strong>Alex Morgan</strong><time>Today at 10:24 AM</time></div>
-              <p>Hey everyone! Welcome to SecureCord. 👋</p>
-            </div>
-          </div>
-          <div class="message">
-            <div class="avatar purple">J</div>
-            <div class="message-body">
-              <div class="message-head"><strong>Jordan Lee</strong><time>Today at 10:27 AM</time></div>
-              <p>Glad to be here. This community is looking great.</p>
-            </div>
-          </div>
         </div>
+        <div class="voice-panel" id="voicePanel" aria-live="polite"></div>
         <div class="composer-wrap">
           <form class="composer" id="composer">
             <button type="button" aria-label="Add attachment">+</button>
@@ -120,19 +130,8 @@
     </section>
 
     <aside class="members">
-      <div class="members-title">ONLINE — 3</div>
-      <button class="member">
-        <div class="avatar blue">A<span class="status-dot"></span></div>
-        <span><strong>Alex Morgan</strong><small>Building SecureCord</small></span>
-      </button>
-      <button class="member">
-        <div class="avatar purple">J<span class="status-dot"></span></div>
-        <span><strong>Jordan Lee</strong><small>Online</small></span>
-      </button>
-      <button class="member">
-        <div class="avatar self">SC<span class="status-dot"></span></div>
-        <span><strong>secureuser</strong><small>Online</small></span>
-      </button>
+      <div class="members-title" id="membersTitle">ONLINE — 0</div>
+      <div id="membersList"></div>
     </aside>
   </main>
   <script src="app.js"></script>

@@ -17,6 +17,27 @@ html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
 body { font-family: "gg sans", "Noto Sans", Arial, sans-serif; background: var(--chat); color: var(--text); }
 button, input { font: inherit; }
 button { border: 0; color: inherit; cursor: pointer; }
+[hidden] { display: none !important; }
+
+.auth-screen { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 20px; background: radial-gradient(ellipse at center, #3c3f91 0, #232438 42%, #17181d 100%); }
+.auth-card, .key-dialog { width: min(100%, 480px); padding: 32px; border: 1px solid #45475a; border-radius: 8px; background: #313338; color: var(--text); box-shadow: 0 16px 48px #0008; }
+.auth-card { text-align: center; }
+.auth-brand { width: 52px; height: 52px; margin: 0 auto 12px; border-radius: 17px; display: grid; place-items: center; background: var(--accent); color: white; font-weight: 800; font-size: 30px; }
+.auth-card h1, .key-dialog h2 { margin: 0 0 8px; color: #f2f3f5; font-size: 24px; }
+.auth-card > p, .key-dialog p { margin: 0 0 20px; color: #b5bac1; font-size: 14px; line-height: 1.5; }
+.auth-card label, .key-dialog label { display: block; margin: 16px 0; text-align: left; color: #b5bac1; font-size: 12px; font-weight: 700; text-transform: uppercase; }
+.auth-card label input, .key-dialog label input { display: block; width: 100%; height: 42px; margin-top: 8px; padding: 0 12px; border: 1px solid #1e1f22; border-radius: 4px; outline: 0; background: #1e1f22; color: white; text-transform: none; }
+.auth-card label input:focus, .key-dialog label input:focus { border-color: var(--accent); }
+.auth-submit { width: 100%; height: 42px; border-radius: 4px; background: var(--accent); color: white; font-weight: 700; }
+.auth-submit:hover { background: #4752c4; }
+.auth-submit:disabled { opacity: .6; }
+.auth-error { min-height: 18px; margin: 8px 0 !important; color: #fa777c !important; font-size: 13px !important; text-align: left; }
+.auth-toggle { margin-top: 8px; padding: 0; background: transparent; color: #00a8fc; font-size: 13px; }
+.auth-toggle:hover { text-decoration: underline; }
+.key-dialog { margin: auto; }
+.key-dialog::backdrop { background: #000a; }
+.key-dialog form { display: block; }
+.key-dialog p { margin-top: 12px; }
 
 .app { display: grid; grid-template-columns: 72px 240px minmax(400px, 1fr) 240px; width: 100vw; height: 100vh; }
 .server-rail { background: var(--rail); display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 0; }
@@ -78,7 +99,7 @@ button { border: 0; color: inherit; cursor: pointer; }
 .search { width: 144px; height: 24px; background: #1e1f22; border-radius: 4px; display: flex; align-items: center; padding: 0 6px; }
 .search input { min-width: 0; width: 100%; border: 0; outline: 0; background: transparent; color: #dbdee1; font-size: 13px; }
 .search span { color: #b5bac1; }
-.chat-content { min-height: 0; display: grid; grid-template-rows: 1fr 68px; }
+.chat-content { min-height: 0; display: grid; grid-template-rows: 1fr auto 68px; }
 .message-list { overflow-y: auto; padding: 0 16px 8px; scrollbar-width: thin; scrollbar-color: #1a1b1e transparent; }
 .channel-intro { padding: 38px 0 18px; border-bottom: 1px solid #3f4147; margin-bottom: 16px; }
 .intro-icon { width: 68px; height: 68px; border-radius: 50%; background: #4e5058; display: grid; place-items: center; font-size: 48px; color: #fff; }
@@ -100,6 +121,10 @@ button { border: 0; color: inherit; cursor: pointer; }
 .composer-actions { display: flex; align-items: center; padding-right: 8px; }
 .composer-actions button { min-width: 32px; height: 32px; background: transparent; color: #b5bac1; font-size: 18px; }
 .composer-actions button:nth-child(2) { font-size: 11px; font-weight: 800; }
+.voice-panel { max-height: 88px; overflow-y: auto; padding: 0 16px; color: #b5bac1; font-size: 13px; }
+.voice-panel audio { display: none; }
+.voice-panel[data-audio-blocked]::before { content: attr(data-audio-blocked); }
+.voice-panel[data-call-error]::before { content: attr(data-call-error); color: #fa777c; }
 
 .members { background: var(--member); padding: 16px 8px; overflow-y: auto; }
 .members-title { height: 24px; padding-left: 8px; color: #949ba4; font-size: 12px; font-weight: 700; }
