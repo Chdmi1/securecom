@@ -2,7 +2,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { promisify } = require("node:util");
-const { randomBytes, scrypt: scryptCallback, timingSafeEqual } = require("node:crypto");
+const { randomBytes, scrypt: scryptCallback, timingSafeEqual, createHmac } = require("node:crypto");
 const { WebSocketServer, WebSocket } = require("ws");
 
 const scrypt = promisify(scryptCallback);
@@ -14,6 +14,8 @@ const messages = [];
 const sockets = new Map();
 const callMembers = new Set();
 const channels = new Set(["general", "announcements", "random", "memes", "Lobby"]);
+const turnUrls = (process.env.TURN_URLS || "").split(",").map((url) => url.trim()).filter(Boolean);
+const turnSharedSecret = process.env.TURN_SHARED_SECRET || "";
 
 const types = {
   ".html": "text/html; charset=utf-8",
@@ -27,7 +29,7 @@ function securityHeaders(response) {
   response.setHeader("X-Content-Type-Options", "nosniff");
   response.setHeader("X-Frame-Options", "DENY");
   response.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
-  response.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  response.setHeader("Permissions-Policy", "camera=(), microphone=(self), geolocation=()");
   response.setHeader(
     "Content-Security-Policy",
     "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; media-src 'self' blob:; base-uri 'self'; frame-ancestors 'none'"
@@ -101,6 +103,10 @@ function onlineUsers() {
 
 function broadcastPresence() {
   broadcast({ type: "presence", users: onlineUsers() });
+}
+
+function directConversationId(first, second) {
+  return `dm:${[first.toLowerCase(), second.toLowerCase()].sort().join(":")}`;
 }
 
 function leaveCall(socket) {
@@ -223,6 +229,47 @@ const server = http.createServer(async (request, response) => {
       return;
     }
 
+    if (request.method === "GET" && url.pathname === "/api/ice-servers") {
+      if (turnUrls.length && !turnSharedSecret) {
+        sendJson(response, 500, { error: "TURN_URLS requires TURN_SHARED_SECRET." });
+        return;
+      }
+      const iceServers = [{ urls: "stun:stun.l.google.com:19302" }];
+      if (turnUrls.length) {
+        const expiresAt = Math.floor(Date.now() / 1000) + 3600;
+        const username = `${expiresAt}:${session.username}`;
+        const credential = createHmac("sha1", turnSharedSecret).update(username).digest("base64");
+        iceServers.push({ urls: turnUrls, username, credential });
+      }
+      sendJson(response, 200, { iceServers });
+      return;
+    }
+
+    if (url.pathname === "/api/direct-messages" && request.method === "GET") {
+      const recipient = url.searchParams.get("with");
+      if (recipient === null) {
+        const peers = new Map();
+        for (const message of messages) {
+          if (!message.recipient || !message.channel.startsWith("dm:")) continue;
+          if (message.username.toLowerCase() === session.username.toLowerCase()) {
+            peers.set(message.recipient.toLowerCase(), message.recipient);
+          } else if (message.recipient.toLowerCase() === session.username.toLowerCase()) {
+            peers.set(message.username.toLowerCase(), message.username);
+          }
+        }
+        sendJson(response, 200, [...peers.values()].sort((a, b) => a.localeCompare(b)));
+        return;
+      }
+      const user = users.get(recipient.toLowerCase());
+      if (!user || user.username.toLowerCase() === session.username.toLowerCase()) {
+        sendJson(response, 400, { error: "Choose another registered user." });
+        return;
+      }
+      const channel = directConversationId(session.username, user.username);
+      sendJson(response, 200, messages.filter((message) => message.channel === channel).slice(-100));
+      return;
+    }
+
     if (request.method === "POST" && url.pathname === "/api/messages") {
       try {
         const payload = await readJson(request);
@@ -253,6 +300,51 @@ const server = http.createServer(async (request, response) => {
         sendJson(response, 201, { ok: true });
       } catch (error) {
         sendJson(response, 400, { error: error.message || "Could not send message." });
+      }
+      return;
+    }
+
+    if (url.pathname === "/api/direct-messages" && request.method === "POST") {
+      try {
+        const payload = await readJson(request);
+        const recipient = typeof payload.recipient === "string" ? users.get(payload.recipient.toLowerCase()) : undefined;
+        const iv = typeof payload.iv === "string" ? Buffer.from(payload.iv, "base64") : Buffer.alloc(0);
+        const ciphertext = typeof payload.cipherText === "string" ? Buffer.from(payload.cipherText, "base64") : Buffer.alloc(0);
+        if (
+          !recipient ||
+          recipient.username.toLowerCase() === session.username.toLowerCase() ||
+          iv.length !== 12 ||
+          ciphertext.length < 16 ||
+          ciphertext.length > 16 * 1024 ||
+          typeof payload.iv !== "string" ||
+          typeof payload.cipherText !== "string"
+        ) {
+          sendJson(response, 400, { error: "Invalid encrypted direct message." });
+          return;
+        }
+        const message = {
+          id: randomBytes(12).toString("hex"),
+          channel: directConversationId(session.username, recipient.username),
+          recipient: recipient.username,
+          iv: payload.iv,
+          cipherText: payload.cipherText,
+          username: session.username,
+          createdAt: new Date().toISOString()
+        };
+        messages.push(message);
+        if (messages.length > 2000) messages.shift();
+        const encoded = JSON.stringify({ type: "message", message });
+        for (const socket of sockets.values()) {
+          if (
+            socket.readyState === WebSocket.OPEN &&
+            [session.username.toLowerCase(), recipient.username.toLowerCase()].includes(socket.user.username.toLowerCase())
+          ) {
+            socket.send(encoded);
+          }
+        }
+        sendJson(response, 201, { ok: true });
+      } catch (error) {
+        sendJson(response, 400, { error: error.message || "Could not send direct message." });
       }
       return;
     }

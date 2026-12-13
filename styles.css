@@ -73,6 +73,8 @@ button { border: 0; color: inherit; cursor: pointer; }
 .channel .hash { color: #80848e; font-size: 24px; line-height: 1; }
 .channel .pin { margin-left: auto; font-size: 13px; }
 .channel .voice { width: 19px; height: 19px; fill: #80848e; }
+.channel.direct-message { font-size: 14px; }
+.dm-avatar { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: #5865f2; color: #fff; font-size: 9px; font-weight: 700; }
 .user-panel { background: #232428; display: grid; grid-template-columns: 32px 1fr repeat(3, 32px); align-items: center; padding: 0 8px; height: 52px; }
 .avatar { position: relative; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 700; flex: none; }
 .avatar.self { background: #5865f2; }
@@ -86,6 +88,7 @@ button { border: 0; color: inherit; cursor: pointer; }
 .user-meta span { font-size: 11px; color: #b5bac1; }
 .user-panel button { width: 32px; height: 32px; border-radius: 4px; background: transparent; color: #b5bac1; }
 .user-panel button:hover { background: #35373c; }
+.user-panel button:disabled { opacity: .45; cursor: not-allowed; }
 
 .chat { min-width: 0; background: var(--chat); display: grid; grid-template-rows: 48px 1fr; }
 .chat-header { height: 48px; border-bottom: 1px solid #26272b; display: flex; align-items: center; padding: 0 16px; box-shadow: 0 1px 0 rgba(0,0,0,.08); }
@@ -123,8 +126,7 @@ button { border: 0; color: inherit; cursor: pointer; }
 .composer-actions button:nth-child(2) { font-size: 11px; font-weight: 800; }
 .voice-panel { max-height: 88px; overflow-y: auto; padding: 0 16px; color: #b5bac1; font-size: 13px; }
 .voice-panel audio { display: none; }
-.voice-panel[data-audio-blocked]::before { content: attr(data-audio-blocked); }
-.voice-panel[data-call-error]::before { content: attr(data-call-error); color: #fa777c; }
+.voice-panel button { margin-left: 8px; padding: 4px 8px; border-radius: 4px; background: #5865f2; color: #fff; }
 
 .members { background: var(--member); padding: 16px 8px; overflow-y: auto; }
 .members-title { height: 24px; padding-left: 8px; color: #949ba4; font-size: 12px; font-weight: 700; }

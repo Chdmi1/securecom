@@ -73,6 +73,11 @@
         </div>
         <button class="channel" data-channel="random"><span class="hash">#</span><span>random</span></button>
         <button class="channel" data-channel="memes"><span class="hash">#</span><span>memes</span></button>
+        <div class="category">
+          <svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5H7Z"/></svg>
+          <span>DIRECT MESSAGES</span>
+        </div>
+        <div id="directMessages"></div>
         <div class="category" data-category="VOICE CHANNELS">
           <svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5H7Z"/></svg>
           <span>VOICE CHANNELS</span>
@@ -83,8 +88,8 @@
       <div class="user-panel">
         <div class="avatar self">SC<span class="status-dot"></span></div>
         <div class="user-meta"><strong>secureuser</strong><span>Online</span></div>
-        <button aria-label="Mute">●</button>
-        <button aria-label="Deafen">◖</button>
+        <button id="muteButton" aria-label="Mute microphone" title="Mute microphone" disabled>●</button>
+        <button id="deafenButton" aria-label="Deafen" title="Deafen" disabled>◖</button>
         <button id="logoutButton" aria-label="Log out" title="Log out">↪</button>
       </div>
     </aside>
@@ -113,7 +118,10 @@
             <p>This is the start of the #general channel.</p>
           </div>
         </div>
-        <div class="voice-panel" id="voicePanel" aria-live="polite"></div>
+        <div class="voice-panel" id="voicePanel" aria-live="polite">
+          <span id="voiceStatus"></span>
+          <button id="enableAudioButton" type="button" hidden>Enable audio</button>
+        </div>
         <div class="composer-wrap">
           <form class="composer" id="composer">
             <button type="button" aria-label="Add attachment">+</button>

@@ -26,6 +26,9 @@ const composer = document.querySelector("#composer");
 const membersTitle = document.querySelector("#membersTitle");
 const membersList = document.querySelector("#membersList");
 const voicePanel = document.querySelector("#voicePanel");
+const voiceStatus = document.querySelector("#voiceStatus");
+const enableAudioButton = document.querySelector("#enableAudioButton");
+const directMessages = document.querySelector("#directMessages");
 
 let registerMode = false;
 let currentUser = null;
@@ -34,7 +37,11 @@ let socket = null;
 let socketReady = false;
 let selfId = null;
 let currentChannel = "general";
+let currentRecipient = null;
 let localStream = null;
+let iceServers = [{ urls: "stun:stun.l.google.com:19302" }];
+let isMuted = false;
+let isDeafened = false;
 const peerConnections = new Map();
 const messageIds = new Set();
 const pendingIce = new Map();
@@ -89,6 +96,11 @@ function renderPresence(users) {
   for (const username of users) {
     const button = document.createElement("button");
     button.className = "member";
+    button.type = "button";
+    if (username !== currentUser) {
+      button.title = `Message ${username}`;
+      button.addEventListener("click", () => openDirectMessage(username));
+    }
     const avatar = document.createElement("div");
     avatar.className = "avatar self";
     avatar.textContent = initials(username);
@@ -99,10 +111,63 @@ function renderPresence(users) {
     const name = document.createElement("strong");
     name.textContent = username;
     const status = document.createElement("small");
-    status.textContent = username === currentUser ? "You · Online" : "Online";
+    status.textContent = username === currentUser ? "You · Online" : "Click to message";
     details.append(name, status);
     button.append(avatar, details);
     membersList.append(button);
+  }
+}
+
+function addDirectMessageButton(username) {
+  const existing = [...directMessages.querySelectorAll("button")].find((button) => button.dataset.username === username);
+  if (existing) return existing;
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "channel direct-message";
+  button.dataset.username = username;
+  const avatar = document.createElement("span");
+  avatar.className = "dm-avatar";
+  avatar.textContent = initials(username);
+  const name = document.createElement("span");
+  name.textContent = username;
+  button.append(avatar, name);
+  button.addEventListener("click", () => openDirectMessage(username));
+  directMessages.append(button);
+  return button;
+}
+
+function conversationIdFor(username) {
+  return `dm:${[currentUser.toLowerCase(), username.toLowerCase()].sort().join(":")}`;
+}
+
+async function loadDirectMessageList() {
+  const peers = await api("/api/direct-messages");
+  directMessages.replaceChildren();
+  for (const username of peers) addDirectMessageButton(username);
+}
+
+async function openDirectMessage(username) {
+  if (username === currentUser) return;
+  currentRecipient = username;
+  currentChannel = conversationIdFor(username);
+  channelButtons.forEach((button) => button.classList.remove("active"));
+  directMessages.querySelectorAll("button").forEach((button) => {
+    button.classList.toggle("active", button.dataset.username === username);
+  });
+  addDirectMessageButton(username).classList.add("active");
+  channelTitle.textContent = username;
+  topic.textContent = "Direct message";
+  channelInput.placeholder = `Message ${username}`;
+  document.querySelector(".header-channel .hash").textContent = "@";
+  try {
+    await loadMessages(
+      `/api/direct-messages?with=${encodeURIComponent(username)}`,
+      currentChannel,
+      `Direct message with ${username}`,
+      `This is the beginning of your conversation with ${username}.`
+    );
+  } catch (error) {
+    setVoiceStatus(`Could not load direct messages: ${error.message}`);
   }
 }
 
@@ -181,13 +246,29 @@ async function displayEncryptedMessage(payload) {
   messageList.scrollTop = messageList.scrollHeight;
 }
 
-async function loadChannel(channel) {
+async function loadMessages(url, conversationId, title, description) {
+  currentChannel = conversationId;
   messageIds.clear();
   messageList.querySelectorAll(".message").forEach((message) => message.remove());
-  document.querySelector(".channel-intro h1").textContent = `Welcome to #${channel}!`;
-  document.querySelector(".channel-intro p").textContent = `This is the start of the #${channel} channel.`;
-  const history = await api(`/api/messages?channel=${encodeURIComponent(channel)}`);
+  document.querySelector(".channel-intro h1").textContent = title;
+  document.querySelector(".channel-intro p").textContent = description;
+  const history = await api(url);
   for (const message of history) await displayEncryptedMessage(message);
+}
+
+async function loadChannel(channel) {
+  currentRecipient = null;
+  document.querySelector(".header-channel .hash").textContent = "#";
+  await loadMessages(
+    `/api/messages?channel=${encodeURIComponent(channel)}`,
+    channel,
+    `Welcome to #${channel}!`,
+    `This is the start of the #${channel} channel.`
+  );
+}
+
+function setVoiceStatus(message) {
+  voiceStatus.textContent = message;
 }
 
 function sendSocket(data) {
@@ -198,9 +279,6 @@ function connectSocket() {
   socketReady = false;
   const protocol = location.protocol === "https:" ? "wss:" : "ws:";
   socket = new WebSocket(`${protocol}//${location.host}/ws`);
-  socket.addEventListener("open", () => {
-    socketReady = true;
-  });
   socket.addEventListener("message", async ({ data }) => {
     let event;
     try {
@@ -210,12 +288,17 @@ function connectSocket() {
     }
     if (event.type === "ready") {
       selfId = event.id;
+      socketReady = true;
     } else if (event.type === "presence") {
       renderPresence(event.users);
     } else if (event.type === "message") {
       await displayEncryptedMessage(event.message);
     } else if (event.type === "call-peers") {
-      for (const peer of event.peers) createOffer(peer);
+      for (const peer of event.peers) {
+        if (selfId < peer.id) createOffer(peer);
+      }
+    } else if (event.type === "call-peer-joined") {
+      if (selfId && selfId < event.peer.id && localStream) createOffer(event.peer);
     } else if (event.type === "signal") {
       await handleSignal(event);
     } else if (event.type === "call-peer-left") {
@@ -227,7 +310,7 @@ function connectSocket() {
     if (localStream) leaveCall();
   });
   socket.addEventListener("error", () => {
-    voicePanel.textContent = "Live connection failed. Refresh and sign in again.";
+    setVoiceStatus("Live connection failed. Refresh and sign in again.");
   });
 }
 
@@ -258,12 +341,15 @@ async function unlockChat(passphrase) {
     false,
     ["encrypt", "decrypt"]
   );
+  const serverConfig = await api("/api/ice-servers");
+  iceServers = serverConfig.iceServers;
   keyDialog.close();
   connectSocket();
   try {
+    await loadDirectMessageList();
     await loadChannel(currentChannel);
   } catch (error) {
-    voicePanel.textContent = error.message;
+    setVoiceStatus(error.message);
   }
 }
 
@@ -314,15 +400,18 @@ channelButtons.forEach((button) => {
   button.addEventListener("click", async () => {
     channelButtons.forEach((item) => item.classList.remove("active"));
     button.classList.add("active");
+    currentRecipient = null;
     currentChannel = button.dataset.channel;
+    directMessages.querySelectorAll("button").forEach((item) => item.classList.remove("active"));
     channelTitle.textContent = currentChannel;
     topic.textContent = channels[currentChannel] || "";
     channelInput.placeholder = `Message #${currentChannel}`;
+    document.querySelector(".header-channel .hash").textContent = "#";
     if (messageKey) {
       try {
         await loadChannel(currentChannel);
       } catch (error) {
-        voicePanel.textContent = error.message;
+        setVoiceStatus(error.message);
       }
     }
   });
@@ -335,14 +424,16 @@ composer.addEventListener("submit", async (event) => {
   channelInput.disabled = true;
   try {
     const encrypted = await encryptText(text, currentChannel);
-    await api("/api/messages", {
+    await api(currentRecipient ? "/api/direct-messages" : "/api/messages", {
       method: "POST",
-      body: JSON.stringify({ channel: currentChannel, ...encrypted })
+      body: JSON.stringify(currentRecipient
+        ? { recipient: currentRecipient, ...encrypted }
+        : { channel: currentChannel, ...encrypted })
     });
     channelInput.value = "";
-    voicePanel.textContent = "";
+    setVoiceStatus("");
   } catch (error) {
-    voicePanel.textContent = `Could not send message: ${error.message}`;
+    setVoiceStatus(`Could not send message: ${error.message}`);
   } finally {
     channelInput.disabled = false;
     channelInput.focus();
@@ -356,7 +447,7 @@ function sendSignal(peerId, data) {
 function createPeer(peer) {
   if (peerConnections.has(peer.id)) return peerConnections.get(peer.id);
   const connection = new RTCPeerConnection({
-    iceServers: [{ urls: "stun:stun.l.google.com:19302" }]
+    iceServers
   });
   for (const track of localStream.getTracks()) connection.addTrack(track, localStream);
   connection.addEventListener("icecandidate", ({ candidate }) => {
@@ -372,13 +463,15 @@ function createPeer(peer) {
       voicePanel.append(audio);
     }
     audio.srcObject = streams[0];
+    audio.muted = isDeafened;
     audio.play().catch(() => {
-      voicePanel.dataset.audioBlocked = "Click to enable incoming audio.";
+      setVoiceStatus("Your browser blocked incoming audio. Select Enable audio to hear the call.");
+      enableAudioButton.hidden = false;
     });
   });
   connection.addEventListener("connectionstatechange", () => {
     if (connection.connectionState === "failed") {
-      voicePanel.dataset.callError = "Call connection failed. Your network may require a TURN relay.";
+      setVoiceStatus("Call connection failed. Check your network or configure a TURN relay.");
     }
   });
   peerConnections.set(peer.id, connection);
@@ -392,7 +485,7 @@ async function createOffer(peer) {
     await connection.setLocalDescription(offer);
     sendSignal(peer.id, { type: "offer", description: connection.localDescription });
   } catch (error) {
-    voicePanel.dataset.callError = `Could not start call: ${error.message}`;
+    setVoiceStatus(`Could not start call: ${error.message}`);
   }
 }
 
@@ -423,26 +516,29 @@ async function handleSignal(event) {
       }
     }
   } catch (error) {
-    voicePanel.dataset.callError = `Call signaling error: ${error.message}`;
+    setVoiceStatus(`Call signaling error: ${error.message}`);
   }
 }
 
 async function joinCall() {
   if (localStream) return leaveCall();
   if (!socketReady) {
-    voicePanel.textContent = "Connecting… please try again in a moment.";
+    setVoiceStatus("Connecting… please try again in a moment.");
     return;
   }
   try {
     localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    voicePanel.textContent = "Connected to voice. Your microphone is on.";
+    localStream.getAudioTracks().forEach((track) => { track.enabled = !isMuted; });
+    setVoiceStatus("Connected to voice. Your microphone is on.");
     document.querySelector("#callButton").textContent = "☎";
     document.querySelector("#callButton").title = "Leave voice call";
+    document.querySelector("#muteButton").disabled = false;
+    document.querySelector("#deafenButton").disabled = false;
     sendSocket({ type: "call-join" });
   } catch (error) {
-    voicePanel.textContent = error.name === "NotAllowedError"
+    setVoiceStatus(error.name === "NotAllowedError"
       ? "Microphone permission is required to join voice."
-      : `Could not start voice call: ${error.message}`;
+      : `Could not start voice call: ${error.message}`);
   }
 }
 
@@ -458,14 +554,38 @@ function leaveCall() {
   for (const peerId of peerConnections.keys()) closePeer(peerId);
   localStream?.getTracks().forEach((track) => track.stop());
   localStream = null;
-  voicePanel.textContent = "";
-  delete voicePanel.dataset.audioBlocked;
-  delete voicePanel.dataset.callError;
+  setVoiceStatus("");
+  enableAudioButton.hidden = true;
   document.querySelector("#callButton").textContent = "☎";
   document.querySelector("#callButton").title = "Join voice call";
+  document.querySelector("#muteButton").disabled = true;
+  document.querySelector("#deafenButton").disabled = true;
 }
 
 document.querySelector("#callButton").addEventListener("click", joinCall);
+document.querySelector("#muteButton").addEventListener("click", (event) => {
+  isMuted = !isMuted;
+  localStream?.getAudioTracks().forEach((track) => { track.enabled = !isMuted; });
+  event.currentTarget.setAttribute("aria-label", isMuted ? "Unmute microphone" : "Mute microphone");
+  event.currentTarget.title = isMuted ? "Unmute microphone" : "Mute microphone";
+});
+document.querySelector("#deafenButton").addEventListener("click", (event) => {
+  isDeafened = !isDeafened;
+  document.querySelectorAll(".voice-panel audio").forEach((audio) => { audio.muted = isDeafened; });
+  event.currentTarget.setAttribute("aria-label", isDeafened ? "Enable incoming audio" : "Deafen");
+  event.currentTarget.title = isDeafened ? "Enable incoming audio" : "Deafen";
+});
+enableAudioButton.addEventListener("click", async () => {
+  isDeafened = false;
+  document.querySelectorAll(".voice-panel audio").forEach((audio) => { audio.muted = false; });
+  try {
+    await Promise.all([...document.querySelectorAll(".voice-panel audio")].map((audio) => audio.play()));
+    enableAudioButton.hidden = true;
+    setVoiceStatus("Incoming call audio is enabled.");
+  } catch (error) {
+    setVoiceStatus(`Could not enable incoming audio: ${error.message}`);
+  }
+});
 document.querySelector("#logoutButton").addEventListener("click", async () => {
   leaveCall();
   try {
@@ -476,7 +596,7 @@ document.querySelector("#logoutButton").addEventListener("click", async () => {
     authScreen.hidden = false;
     setAuthMode(false);
   } catch (error) {
-    voicePanel.textContent = `Could not log out: ${error.message}`;
+    setVoiceStatus(`Could not log out: ${error.message}`);
   }
 });
 
